@@ -2,6 +2,20 @@
 
 Spring Boot REST API + Bootstrap 5 / Vanilla JavaScript frontend, backed by MySQL (Spring Data JPA).
 
+## Screenshots
+
+Click any screenshot to open the full-size image on GitHub.
+
+| Screen | Preview | Open image |
+|---|---|---|
+| Students dashboard | ![Students dashboard](docs/screenshots/students-dashboard.png) | [Open students-dashboard.png](docs/screenshots/students-dashboard.png) |
+| Add student form | ![Add student form](docs/screenshots/add-student-form.png) | [Open add-student-form.png](docs/screenshots/add-student-form.png) |
+| All students report | ![All students report](docs/screenshots/reports-all-students.png) | [Open reports-all-students.png](docs/screenshots/reports-all-students.png) |
+| Pending fees report | ![Pending fees report](docs/screenshots/reports-pending-fees.png) | [Open reports-pending-fees.png](docs/screenshots/reports-pending-fees.png) |
+| Room occupants report | ![Room occupants report](docs/screenshots/reports-room-occupants.png) | [Open reports-room-occupants.png](docs/screenshots/reports-room-occupants.png) |
+| Admissions report | ![Admissions report](docs/screenshots/reports-admissions.png) | [Open reports-admissions.png](docs/screenshots/reports-admissions.png) |
+| Print / Save as PDF preview | ![Report print preview](docs/screenshots/report-print-preview.png) | [Open report-print-preview.png](docs/screenshots/report-print-preview.png) |
+
 ```
 Browser (static/index.html + app.js, fetch API)
    -> HostelController   (REST, /api/v1/hostelstudents)
@@ -95,6 +109,7 @@ Response (201): `pendingFees` is calculated as `15000.00`.
 - Success and error toasts for every action
 
 ## Submission checklist
-- [ ] Screenshots in `docs/screenshots/`: UI table, add form, each report, MySQL rows (`SELECT * FROM HostelStudents;`), a Postman/curl run
+- [x] UI screenshots in `docs/screenshots/`: students dashboard, add student form, all four reports, and print preview (linked above)
+- [ ] Add screenshots of MySQL rows (`SELECT * FROM HostelStudents;`) and a Postman/curl run
 - [ ] Meaningful Git commits (`git init`, `git add .`, `git commit -m "..."`)
 - [ ] Update DB credentials in `application.properties` for the lab machine
