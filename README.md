@@ -2,6 +2,10 @@
 
 Spring Boot REST API + Bootstrap 5 / Vanilla JavaScript frontend, backed by MySQL (Spring Data JPA).
 
+## Live deployment
+
+[Open Hostel Register](https://hostel-management.onrender.com)
+
 ## Screenshots
 
 | Screen | Preview | Open image |
