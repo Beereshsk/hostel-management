@@ -37,18 +37,19 @@ class HostelServiceImplTest {
     }
 
     @Test
-    void addStudent_calculatesPendingFeesAndNormalizesRoom() {
+    void addStudent_usesFixedFeeCalculatesPendingAndNormalizesRoom() {
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         HostelStudentDTO result = service.addStudent(sample("20000.00", "15000.00"));
 
-        assertEquals(0, new BigDecimal("5000.00").compareTo(result.getPendingFees()));
+        assertEquals(0, new BigDecimal("30000.00").compareTo(result.getPendingFees()));
+        assertEquals(0, new BigDecimal("45000.00").compareTo(result.getTotalFees()));
         assertEquals("A-101", result.getRoomNumber());
     }
 
     @Test
-    void addStudent_rejectsPaidGreaterThanTotal() {
-        assertThrows(BadRequestException.class, () -> service.addStudent(sample("1000", "1500")));
+    void addStudent_rejectsPaidGreaterThanFixedTotal() {
+        assertThrows(BadRequestException.class, () -> service.addStudent(sample("100000", "45001")));
     }
 
     @Test

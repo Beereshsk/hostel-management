@@ -7,8 +7,8 @@ import java.time.LocalDate;
 
 /**
  * Layer 3 - Persistence: maps to the HostelStudents table.
- * TotalFees is stored as an extra column so PendingFees = TotalFees - FeesPaid
- * can be recomputed whenever a record is edited.
+ * TotalFees stores the fixed hostel fee. PendingFees is floored at zero for
+ * legacy records whose recorded payment exceeds the fixed fee.
  */
 @Entity
 @Table(name = "HostelStudents")

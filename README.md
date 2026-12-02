@@ -19,7 +19,7 @@ Spring Boot REST API + Bootstrap 5 / Vanilla JavaScript frontend, backed by MySQ
 ```
 Browser (static/index.html + app.js, fetch API)
    -> HostelController   (REST, /api/v1/hostelstudents)
-   -> HostelService      (validation + PendingFees = TotalFees - FeesPaid)
+   -> HostelService      (validation + fixed TotalFees = ₹45,000)
    -> HostelRepository   (Spring Data JPA)
    -> MySQL table HostelStudents
 ```
@@ -62,8 +62,7 @@ mvn test
 Table `HostelStudents`: StudentID (INT, PK, AUTO_INCREMENT), StudentName (VARCHAR 100, NOT NULL),
 RoomNumber (VARCHAR 10, NOT NULL), AdmissionDate (DATE, NOT NULL), FeesPaid (DECIMAL 10,2, NOT NULL),
 PendingFees (DECIMAL 10,2, NOT NULL).
-One extra column, `TotalFees` (DECIMAL 10,2, NOT NULL), is stored so PendingFees can be recalculated
-when a record is edited (the spec note allows this).
+`TotalFees` is fixed at ₹45,000 by the server. Pending fees are `max(₹45,000 - fees paid, ₹0)`. Historical payment amounts are preserved, including any above ₹45,000; new or changed payments cannot exceed the fixed fee.
 
 ## REST API  (base path `/api/v1/hostelstudents`)
 
@@ -86,16 +85,17 @@ Errors return `400` (validation, bad dates, paid > total) or `404` (unknown id) 
 ```
 curl -X POST http://localhost:8080/api/v1/hostelstudents \
   -H "Content-Type: application/json" \
-  -d '{"studentName":"Asha Rao","roomNumber":"A-101","admissionDate":"2026-06-15","totalFees":60000,"feesPaid":45000}'
+  -d '{"studentName":"Asha Rao","roomNumber":"A-101","admissionDate":"2026-06-15","feesPaid":30000}'
 ```
-Response (201): `pendingFees` is calculated as `15000.00`.
+Response (201): `totalFees` is `45000.00` and `pendingFees` is `15000.00`. The server ignores any `totalFees` value sent by a client.
 
 ### Validation rules
 - studentName: required, max 100 characters
 - roomNumber: required, format `101`, `A101` or `A-101` (saved in upper case)
 - admissionDate: required, `yyyy-MM-dd`
-- totalFees / feesPaid: required, not negative, max 2 decimals
-- feesPaid must not exceed totalFees; pendingFees is always calculated by the server
+- totalFees: fixed at ₹45,000 and cannot be changed
+- feesPaid: required, non-negative, max 2 decimals, and new or changed payments cannot exceed ₹45,000
+- pendingFees is always calculated by the server
 
 ## Frontend features
 - Sidebar layout with two pages: **Students** and **Reports**
