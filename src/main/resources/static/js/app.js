@@ -3,7 +3,8 @@
     'use strict';
 
     var API = '/api/v1/hostelstudents';
-    var ROOM_PATTERN = /^[A-Za-z]{0,2}-?\d{1,4}$/;
+    var ROOM_COUNT = 50;
+    var ROOM_CAPACITY = 4;
     var money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 
     var all = [];                 // every student from the server
@@ -11,10 +12,12 @@
     var term = '';                // search text
     var pendingDelete = [];       // ids waiting for delete confirmation
     var report = null;            // last generated report
+    var allotRoom = null;
 
     var $ = function (id) { return document.getElementById(id); };
     var studentModal = new bootstrap.Modal($('studentModal'));
     var deleteModal = new bootstrap.Modal($('deleteModal'));
+    var allotModal = new bootstrap.Modal($('allotModal'));
 
     // ------------------------------------------------------------ API helper
     async function request(url, options) {
@@ -78,6 +81,7 @@
             b.classList.toggle('active', b.dataset.nav === view);
         });
         $('viewStudents').classList.toggle('d-none', view !== 'students');
+        $('viewRooms').classList.toggle('d-none', view !== 'rooms');
         $('viewReports').classList.toggle('d-none', view !== 'reports');
         window.scrollTo(0, 0);
     }
@@ -160,7 +164,81 @@
             selected.forEach(function (id) { if (!ids.has(id)) { selected.delete(id); } });
             renderStats();
             renderTable();
+            renderRooms();
         } catch (e) { toast(e.message, 'danger'); }
+    }
+
+    function roomOccupants(room) {
+        return all.filter(function (s) { return Number(s.roomNumber) === room; });
+    }
+
+    function populateRoomOptions(currentRoom) {
+        var select = $('roomNumber');
+        var options = ['<option value="">Choose an available room</option>'];
+        for (var room = 1; room <= ROOM_COUNT; room++) {
+            var count = roomOccupants(room).length;
+            if (count < ROOM_CAPACITY || Number(currentRoom) === room) {
+                options.push('<option value="' + room + '">Room ' + room + ' · ' + count + '/' + ROOM_CAPACITY + ' beds used</option>');
+            }
+        }
+        select.innerHTML = options.join('');
+    }
+
+    function renderRooms() {
+        var occupied = 0;
+        var html = [];
+        for (var room = 1; room <= ROOM_COUNT; room++) {
+            var occupants = roomOccupants(room);
+            var count = occupants.length;
+            var status = count === 0 ? 'available' : (count >= ROOM_CAPACITY ? 'full' : 'partial');
+            if (count) { occupied++; }
+            html.push('<article class="room-card ' + status + '">' +
+                '<div class="room-card-head"><span class="room-number">Room ' + room + '</span>' +
+                '<span class="room-status ' + status + '">' + (status === 'available' ? 'Available' : status === 'full' ? 'Full' : 'Open beds') + '</span></div>' +
+                '<div class="room-occupancy">' + count + ' of ' + ROOM_CAPACITY + ' beds occupied</div>' +
+                '<div class="room-progress" role="progressbar" aria-valuenow="' + Math.min(count, ROOM_CAPACITY) + '" aria-valuemin="0" aria-valuemax="' + ROOM_CAPACITY + '"><div class="room-progress-fill" style="width:' + (Math.min(count, ROOM_CAPACITY) * 25) + '%"></div></div>' +
+                '<div class="room-people">' + (count ? occupants.map(function (s) {
+                    return '<div class="room-student"><i class="bi bi-person-circle"></i><span>' + esc(s.studentName) + '</span><small>#' + esc(s.studentId) + '</small></div>';
+                }).join('') : '<div class="room-empty">No students assigned yet</div>') + '</div>' +
+                '<button type="button" class="btn btn-sm ' + (count >= ROOM_CAPACITY ? 'btn-outline-secondary' : 'btn-outline-brand') + ' room-allot-btn" data-room="' + room + '" ' + (count >= ROOM_CAPACITY ? 'disabled' : '') + '>' +
+                '<i class="bi bi-person-plus-fill me-1"></i>' + (count >= ROOM_CAPACITY ? 'Room full' : 'Allot student') + '</button></article>');
+        }
+        $('roomGrid').innerHTML = html.join('');
+        $('roomSummary').textContent = occupied + ' / ' + ROOM_COUNT;
+        if ($('studentModal').classList.contains('show')) {
+            var selectedRoom = $('roomNumber').value;
+            populateRoomOptions(selectedRoom);
+            $('roomNumber').value = selectedRoom;
+        }
+    }
+
+    function openAllot(room) {
+        allotRoom = room;
+        var occupants = roomOccupants(room);
+        $('allotRoomHint').textContent = 'Room ' + room + ' has ' + occupants.length + ' of ' + ROOM_CAPACITY + ' beds occupied.';
+        $('allotStudent').innerHTML = '<option value="">Choose a student</option>' + all.map(function (s) {
+            return '<option value="' + s.studentId + '">' + esc(s.studentName) + ' · #' + s.studentId + ' · Room ' + esc(s.roomNumber) + '</option>';
+        }).join('');
+        $('btnAllot').disabled = occupants.length >= ROOM_CAPACITY || all.length === 0;
+        allotModal.show();
+    }
+
+    async function saveAllotment(evt) {
+        evt.preventDefault();
+        var id = Number($('allotStudent').value);
+        var student = all.find(function (s) { return s.studentId === id; });
+        if (!student) { toast('Select a registered student first.', 'danger'); return; }
+        $('btnAllot').disabled = true;
+        try {
+            await request(API + '/' + id, { method: 'PUT', body: JSON.stringify({
+                studentName: student.studentName, roomNumber: String(allotRoom), admissionDate: student.admissionDate,
+                totalFees: student.totalFees, feesPaid: student.feesPaid
+            }) });
+            allotModal.hide();
+            toast(student.studentName + ' allotted to Room ' + allotRoom + '.');
+            await loadAll();
+        } catch (e) { toast(e.message, 'danger'); }
+        finally { $('btnAllot').disabled = false; }
     }
 
     // ------------------------------------------------------------ add / edit
@@ -190,7 +268,7 @@
         else if (!/^[\p{L}]+(?:[ '-][\p{L}]+)*$/u.test(name)) {
             showError('studentName', 'Use letters only. Spaces, hyphens and apostrophes are allowed.'); ok = false;
         }
-        if (!ROOM_PATTERN.test($('roomNumber').value.trim())) { showError('roomNumber', 'Use a format like 101, A101 or A-101.'); ok = false; }
+        if (!$('roomNumber').value) { showError('roomNumber', 'Choose a room with an available bed.'); ok = false; }
         if (!$('admissionDate').value) { showError('admissionDate', 'Pick the admission date.'); ok = false; }
 
         var totalRaw = $('totalFees').value, paidRaw = $('feesPaid').value;
@@ -205,6 +283,7 @@
         $('studentForm').reset();
         clearErrors();
         $('studentId').value = '';
+        populateRoomOptions('');
         $('studentModalTitle').textContent = 'Add student';
         $('btnSave').textContent = 'Save student';
         updatePendingPreview();
@@ -217,6 +296,7 @@
             clearErrors();
             $('studentId').value = s.studentId;
             $('studentName').value = s.studentName;
+            populateRoomOptions(s.roomNumber);
             $('roomNumber').value = s.roomNumber;
             $('admissionDate').value = s.admissionDate;
             $('totalFees').value = s.totalFees;
@@ -335,7 +415,7 @@
         } else if (t === 'room') {
             var room = $('reportRoom').value.trim();
             if (!room) { toast('Enter a room number first.', 'danger'); return; }
-            if (!ROOM_PATTERN.test(room)) { toast('Use a room format like 101, A101 or A-101.', 'danger'); return; }
+            if (!/^([1-9]|[1-4][0-9]|50)$/.test(room)) { toast('Choose a room from 1 to 50.', 'danger'); return; }
             url = API + '/reports/room?roomNo=' + encodeURIComponent(room);
             title = 'Room occupants'; params = 'Room ' + room.toUpperCase();
         } else {
@@ -434,6 +514,11 @@
 
     $('btnAdd').addEventListener('click', openAdd);
     $('studentForm').addEventListener('submit', saveStudent);
+    $('allotForm').addEventListener('submit', saveAllotment);
+    $('roomGrid').addEventListener('click', function (e) {
+        var btn = e.target.closest('.room-allot-btn');
+        if (btn && !btn.disabled) { openAllot(Number(btn.dataset.room)); }
+    });
     ['totalFees', 'feesPaid'].forEach(function (f) { $(f).addEventListener('input', updatePendingPreview); });
 
     $('searchBox').addEventListener('input', function (e) { term = e.target.value; renderTable(); });

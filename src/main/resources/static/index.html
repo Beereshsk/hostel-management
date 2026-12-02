@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -22,6 +22,7 @@
         </div>
         <nav class="side-nav" aria-label="Main">
             <button type="button" class="nav-item active" data-nav="students"><i class="bi bi-people-fill"></i><span>Students</span></button>
+            <button type="button" class="nav-item" data-nav="rooms"><i class="bi bi-door-open-fill"></i><span>Rooms</span></button>
             <button type="button" class="nav-item" data-nav="reports"><i class="bi bi-file-earmark-bar-graph-fill"></i><span>Reports</span></button>
         </nav>
         <p class="side-foot">Residents, rooms and fee dues in one place.</p>
@@ -102,6 +103,22 @@
                 </div>
                 <div id="emptyState" class="empty-state d-none"></div>
             </div>
+        </section>
+
+        <section id="viewRooms" class="d-none">
+            <header class="page-head">
+                <div>
+                    <h1 class="page-title">Room allotment</h1>
+                    <p class="page-sub">Manage all 50 rooms. Each room has space for up to 4 students.</p>
+                </div>
+                <div class="room-summary"><strong id="roomSummary">0 / 50</strong><span>rooms occupied</span></div>
+            </header>
+            <div class="room-legend card-box mb-3">
+                <span><i class="legend-dot available"></i> Available</span>
+                <span><i class="legend-dot partial"></i> Spaces available</span>
+                <span><i class="legend-dot full"></i> Full</span>
+            </div>
+            <div class="room-grid" id="roomGrid" aria-live="polite"></div>
         </section>
 
         <!-- ===================== REPORTS ===================== -->
@@ -213,8 +230,8 @@
                 <div class="row g-3 mb-3">
                     <div class="col-sm-6">
                         <label for="roomNumber" class="form-label">Room number</label>
-                        <input type="text" class="form-control" id="roomNumber" maxlength="10" placeholder="A-101" required>
-                        <div class="invalid-feedback" id="err-roomNumber">Use a format like 101, A101 or A-101.</div>
+                        <select class="form-select" id="roomNumber" required></select>
+                        <div class="invalid-feedback" id="err-roomNumber">Choose a room with an available bed.</div>
                     </div>
                     <div class="col-sm-6">
                         <label for="admissionDate" class="form-label">Admission date</label>
@@ -239,6 +256,27 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
                 <button type="submit" class="btn btn-brand" id="btnSave">Save student</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="allotModal" tabindex="-1" aria-labelledby="allotModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="allotForm">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="allotModalTitle">Allot a student</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted" id="allotRoomHint"></p>
+                <label for="allotStudent" class="form-label">Select a registered student</label>
+                <select class="form-select" id="allotStudent" required></select>
+                <div class="form-text">Students already in this room are marked. Selecting one moves them here.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-brand" id="btnAllot">Allot student</button>
             </div>
         </form>
     </div>

@@ -97,8 +97,19 @@ public class HostelServiceImpl implements HostelService {
             throw new BadRequestException("Fees paid cannot be greater than total fees");
         }
 
+        String room = normalizeRoom(dto.getRoomNumber());
+        if (!room.matches("(?:[1-9]|[1-4][0-9]|50)")) {
+            throw new BadRequestException("Room number must be between 1 and 50");
+        }
+        long occupants = repository.findByRoomNumber(room).stream()
+                .filter(existing -> !existing.getStudentId().equals(student.getStudentId()))
+                .count();
+        if (occupants >= 4) {
+            throw new BadRequestException("Room " + room + " is full (maximum 4 students)");
+        }
+
         student.setStudentName(dto.getStudentName().trim());
-        student.setRoomNumber(normalizeRoom(dto.getRoomNumber()));
+        student.setRoomNumber(room);
         student.setAdmissionDate(dto.getAdmissionDate());
         student.setTotalFees(total);
         student.setFeesPaid(paid);

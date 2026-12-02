@@ -1,3 +1,140 @@
+
+/* ================= ROOM MANAGEMENT ================= */
+
+.room-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fill, minmax(210px, 1fr));
+    gap: 18px;
+}
+
+.room-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    transition: all .25s ease;
+    display: flex;
+    flex-direction: column;
+    min-height: 250px;
+}
+
+.room-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(16, 28, 54, .10);
+}
+
+.room-card.available {
+    border-top: 4px solid #217a4a;
+}
+
+.room-card.partial {
+    border-top: 4px solid #d69e32;
+}
+
+.room-card.full {
+    border-top: 4px solid #b4332a;
+}
+
+.room-number {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.room-status {
+    font-size: .72rem;
+    font-weight: 800;
+    padding: 5px 9px;
+    border-radius: 20px;
+}
+
+.room-status.available {
+    color: #217a4a;
+    background: #dcf2e4;
+}
+
+.room-status.partial {
+    color: #95651b;
+    background: #f7ebd0;
+}
+
+.room-status.full {
+    color: #b4332a;
+    background: #fbe3e0;
+}
+
+.room-occupancy {
+    color: var(--muted);
+    margin-top: 10px;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.room-progress {
+    height: 8px;
+    background: #e8edf6;
+    border-radius: 20px;
+    margin-top: 12px;
+    overflow: hidden;
+}
+
+.room-progress-fill {
+    height: 100%;
+    background: var(--brand);
+    border-radius: 20px;
+    transition: width .3s ease;
+}
+
+.room-card.full .room-progress-fill {
+    background: #b4332a;
+}
+
+.room-card.partial .room-progress-fill {
+    background: #d69e32;
+}
+
+.room-student {
+    font-size: .85rem;
+    padding: 5px 0;
+    border-bottom: 1px solid #edf0f5;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.room-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.room-people { margin: 12px 0; }
+.room-student small { margin-left: auto; color: var(--muted); }
+.room-student .bi { color: var(--brand); }
+.room-empty { color: var(--muted); font-size: .88rem; padding: 8px 0; }
+.room-allot-btn { margin-top: auto; }
+.room-summary { display: flex; flex-direction: column; text-align: right; padding: .75rem 1rem; border-radius: 12px; background: var(--brand-soft); color: var(--brand-dark); }
+.room-summary strong { font-size: 1.25rem; }
+.room-summary span { font-size: .8rem; }
+.room-legend { display: flex; flex-wrap: wrap; gap: 1.25rem; color: var(--muted); }
+.room-legend > span { display: inline-flex; align-items: center; gap: .45rem; }
+.legend-dot { width: .65rem; height: .65rem; border-radius: 50%; display: inline-block; }
+.legend-dot.available { background: #217a4a; }
+.legend-dot.partial { background: #d69e32; }
+.legend-dot.full { background: #b4332a; }
+
+.room-student:last-child {
+    border-bottom: none;
+}
+
+#allotStudent {
+    min-height: 45px;
+    border-radius: 10px;
+}
+
+@media(max-width: 575px) {
+    .room-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 :root {
     --side: #101c36;
     --side-2: #1a2a4d;
