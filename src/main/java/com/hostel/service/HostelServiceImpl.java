@@ -17,8 +17,6 @@ import java.util.List;
 @Transactional
 public class HostelServiceImpl implements HostelService {
 
-    public static final BigDecimal FIXED_TOTAL_FEES = new BigDecimal("45000.00");
-
     private final HostelRepository repository;
 
     public HostelServiceImpl(HostelRepository repository) {
@@ -59,9 +57,7 @@ public class HostelServiceImpl implements HostelService {
     @Override
     @Transactional(readOnly = true)
     public List<HostelStudentDTO> getPendingFeesReport() {
-        return repository.findAll().stream()
-                .filter(student -> student.getFeesPaid().compareTo(FIXED_TOTAL_FEES) < 0)
-                .map(this::toDto).toList();
+        return repository.findByPendingFeesGreaterThan(BigDecimal.ZERO).stream().map(this::toDto).toList();
     }
 
     @Override
@@ -89,18 +85,15 @@ public class HostelServiceImpl implements HostelService {
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found with id " + id));
     }
 
-    /** The total fee is fixed; only the amount paid is supplied by the client. */
+    /** Business rules: non-negative fees, paid <= total, PendingFees = TotalFees - FeesPaid. */
     private void applyChanges(HostelStudent student, HostelStudentDTO dto) {
-        BigDecimal total = FIXED_TOTAL_FEES;
+        BigDecimal total = dto.getTotalFees();
         BigDecimal paid = dto.getFeesPaid();
 
-        if (paid.signum() < 0) {
+        if (total.signum() < 0 || paid.signum() < 0) {
             throw new BadRequestException("Fee values cannot be negative");
         }
-        boolean unchangedHistoricalOverpayment = student.getStudentId() != null
-                && student.getFeesPaid() != null
-                && paid.compareTo(student.getFeesPaid()) == 0;
-        if (paid.compareTo(total) > 0 && !unchangedHistoricalOverpayment) {
+        if (paid.compareTo(total) > 0) {
             throw new BadRequestException("Fees paid cannot be greater than total fees");
         }
 
@@ -120,7 +113,7 @@ public class HostelServiceImpl implements HostelService {
         student.setAdmissionDate(dto.getAdmissionDate());
         student.setTotalFees(total);
         student.setFeesPaid(paid);
-        student.setPendingFees(total.subtract(paid).max(BigDecimal.ZERO));
+        student.setPendingFees(total.subtract(paid));
     }
 
     private String normalizeRoom(String room) {
@@ -133,9 +126,9 @@ public class HostelServiceImpl implements HostelService {
         dto.setStudentName(s.getStudentName());
         dto.setRoomNumber(s.getRoomNumber());
         dto.setAdmissionDate(s.getAdmissionDate());
-        dto.setTotalFees(FIXED_TOTAL_FEES);
+        dto.setTotalFees(s.getTotalFees());
         dto.setFeesPaid(s.getFeesPaid());
-        dto.setPendingFees(FIXED_TOTAL_FEES.subtract(s.getFeesPaid()).max(BigDecimal.ZERO));
+        dto.setPendingFees(s.getPendingFees());
         return dto;
     }
 }

@@ -5,7 +5,6 @@
     var API = '/api/v1/hostelstudents';
     var ROOM_COUNT = 50;
     var ROOM_CAPACITY = 4;
-    var FIXED_TOTAL_FEES = 45000;
     var money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
 
     var all = [];                 // every student from the server
@@ -275,7 +274,7 @@
         try {
             await request(API + '/' + id, { method: 'PUT', body: JSON.stringify({
                 studentName: student.studentName, roomNumber: String(allotRoom), admissionDate: student.admissionDate,
-                totalFees: FIXED_TOTAL_FEES, feesPaid: student.feesPaid
+                totalFees: student.totalFees, feesPaid: student.feesPaid
             }) });
             allotModal.hide();
             toast(student.studentName + ' allotted to Room ' + allotRoom + '.');
@@ -285,7 +284,7 @@
     }
 
     // ------------------------------------------------------------ add / edit
-    var fields = ['studentName', 'roomNumber', 'admissionDate', 'feesPaid'];
+    var fields = ['studentName', 'roomNumber', 'admissionDate', 'totalFees', 'feesPaid'];
 
     function clearErrors() { fields.forEach(function (f) { $(f).classList.remove('is-invalid'); }); }
 
@@ -298,8 +297,9 @@
     }
 
     function updatePendingPreview() {
+        var total = parseFloat($('totalFees').value) || 0;
         var paid = parseFloat($('feesPaid').value) || 0;
-        $('pendingPreview').textContent = money.format(Math.max(0, FIXED_TOTAL_FEES - paid));
+        $('pendingPreview').textContent = money.format(total - paid);
     }
 
     function validateForm() {
@@ -313,21 +313,17 @@
         if (!$('roomNumber').value) { showError('roomNumber', 'Choose a room with an available bed.'); ok = false; }
         if (!$('admissionDate').value) { showError('admissionDate', 'Pick the admission date.'); ok = false; }
 
-        var paidRaw = $('feesPaid').value;
-        var paid = parseFloat(paidRaw);
+        var totalRaw = $('totalFees').value, paidRaw = $('feesPaid').value;
+        var total = parseFloat(totalRaw), paid = parseFloat(paidRaw);
+        if (totalRaw === '' || isNaN(total) || total < 0) { showError('totalFees', 'Enter the total fees (0 or more).'); ok = false; }
         if (paidRaw === '' || isNaN(paid) || paid < 0) { showError('feesPaid', 'Enter the amount paid (0 or more).'); ok = false; }
-        var editingStudent = all.find(function (s) { return s.studentId === Number($('studentId').value); });
-        var unchangedHistoricalOverpayment = editingStudent && paid === Number(editingStudent.feesPaid);
-        if (ok && paid > FIXED_TOTAL_FEES && !unchangedHistoricalOverpayment) {
-            showError('feesPaid', 'Fees paid cannot be more than ₹45,000.'); ok = false;
-        }
+        if (ok && paid > total) { showError('feesPaid', 'Fees paid cannot be more than total fees.'); ok = false; }
         return ok;
     }
 
     function openAdd() {
         $('studentForm').reset();
         clearErrors();
-        $('totalFees').value = FIXED_TOTAL_FEES;
         $('studentId').value = '';
         populateRoomOptions('');
         $('studentModalTitle').textContent = 'Add student';
@@ -345,7 +341,7 @@
             populateRoomOptions(s.roomNumber);
             $('roomNumber').value = s.roomNumber;
             $('admissionDate').value = s.admissionDate;
-            $('totalFees').value = FIXED_TOTAL_FEES;
+            $('totalFees').value = s.totalFees;
             $('feesPaid').value = s.feesPaid;
             $('studentModalTitle').textContent = 'Edit student';
             $('btnSave').textContent = 'Save changes';
@@ -363,7 +359,7 @@
             studentName: $('studentName').value.trim(),
             roomNumber: $('roomNumber').value.trim(),
             admissionDate: $('admissionDate').value,
-            totalFees: FIXED_TOTAL_FEES,
+            totalFees: parseFloat($('totalFees').value),
             feesPaid: parseFloat($('feesPaid').value)
         };
 
@@ -565,7 +561,7 @@
         var btn = e.target.closest('.room-allot-btn');
         if (btn && !btn.disabled) { openAllot(Number(btn.dataset.room)); }
     });
-    $('feesPaid').addEventListener('input', updatePendingPreview);
+    ['totalFees', 'feesPaid'].forEach(function (f) { $(f).addEventListener('input', updatePendingPreview); });
 
     $('searchBox').addEventListener('input', function (e) { term = e.target.value; renderTable(); });
 

@@ -27,7 +27,9 @@ public class HostelStudentDTO {
     @NotNull(message = "Admission date is required")
     private LocalDate admissionDate;
 
-    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @NotNull(message = "Total fees is required")
+    @DecimalMin(value = "0.00", message = "Total fees cannot be negative")
+    @Digits(integer = 8, fraction = 2, message = "Total fees allows up to 8 digits and 2 decimals")
     private BigDecimal totalFees;
 
     @NotNull(message = "Fees paid is required")
