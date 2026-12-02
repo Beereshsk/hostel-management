@@ -15,9 +15,36 @@
     var allotRoom = null;
 
     var $ = function (id) { return document.getElementById(id); };
-    var studentModal = new bootstrap.Modal($('studentModal'));
-    var deleteModal = new bootstrap.Modal($('deleteModal'));
-    var allotModal = new bootstrap.Modal($('allotModal'));
+    // Bootstrap is loaded from a CDN. Keep the app usable when that CDN is
+    // blocked or unavailable: room rendering and allotment should not depend
+    // on the optional modal/toast JavaScript library.
+    function modalFor(element) {
+        if (window.bootstrap && window.bootstrap.Modal) {
+            return new window.bootstrap.Modal(element);
+        }
+        var fallback = {
+            show: function () {
+                element.style.display = 'block';
+                element.classList.add('show');
+                element.removeAttribute('aria-hidden');
+                element.setAttribute('aria-modal', 'true');
+                element.setAttribute('role', 'dialog');
+            },
+            hide: function () {
+                element.style.display = 'none';
+                element.classList.remove('show');
+                element.setAttribute('aria-hidden', 'true');
+                element.removeAttribute('aria-modal');
+            }
+        };
+        element.querySelectorAll('[data-bs-dismiss="modal"]').forEach(function (button) {
+            button.addEventListener('click', fallback.hide);
+        });
+        return fallback;
+    }
+    var studentModal = modalFor($('studentModal'));
+    var deleteModal = modalFor($('deleteModal'));
+    var allotModal = modalFor($('allotModal'));
 
     // ------------------------------------------------------------ API helper
     async function request(url, options) {
@@ -64,7 +91,15 @@
             '</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>';
         $('toastHost').appendChild(el);
         el.addEventListener('hidden.bs.toast', function () { el.remove(); });
-        new bootstrap.Toast(el, { delay: 4500 }).show();
+        if (window.bootstrap && window.bootstrap.Toast) {
+            new window.bootstrap.Toast(el, { delay: 4500 }).show();
+        } else {
+            el.classList.add('show');
+            window.setTimeout(function () {
+                el.classList.remove('show');
+                el.remove();
+            }, 4500);
+        }
     }
 
     function roomCell(room) { return '<span class="room-tag">' + esc(room) + '</span>'; }
@@ -165,7 +200,14 @@
             renderStats();
             renderTable();
             renderRooms();
-        } catch (e) { toast(e.message, 'danger'); }
+        } catch (e) {
+            // The room inventory is fixed, so keep it visible even when the
+            // student API is temporarily unavailable (for example during a
+            // cold start on a hosted instance). Allotment will work once the
+            // API responds and registered students can be loaded.
+            renderRooms();
+            toast(e.message, 'danger');
+        }
     }
 
     function roomOccupants(room) {

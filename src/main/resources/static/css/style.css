@@ -1,6 +1,8 @@
 
 /* ================= ROOM MANAGEMENT ================= */
 
+.d-none { display: none !important; }
+
 .room-grid {
     display: grid;
     grid-template-columns:
